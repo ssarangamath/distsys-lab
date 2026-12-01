@@ -53,7 +53,7 @@ window.CARDS = [
     "seen": {
       "kind": "documented",
       "who": "Swiggy",
-      "text": "Swiggy's segmentation service cached reads in front of DynamoDB. A long TTL kept the hit rate near 99%, but caused heavy evictions; they had to retune TTL and cluster size.",
+      "text": "Swiggy cached DynamoDB reads in DAX. Most customer-plus-restaurant lookups found nothing, and caching those empty answers filled the cache and pushed its CPU to about 80%. Fixing the access pattern halved p99.",
       "url": "https://bytes.swiggy.com/segmentation-at-swiggy-part-3-final-part-b740f7a3697d"
     },
     "flow": [
@@ -64,12 +64,13 @@ window.CARDS = [
       "Return"
     ],
     "runs": "Redis, Memcached, DynamoDB DAX",
-    "build": "Add Redis cache-aside to your M0 app; graph hit rate as you change TTL",
-    "watch": "TTL is a trade-off: longer means faster but staler data and more memory pressure.",
-    "deeper": "System Design Primer: Cache · your RedisCustom repo",
+    "build": "Write Get() and Update() in Go, then measure hit rate, DB load and p99 with and without the cache",
+    "watch": "Pick TTLs per access pattern, delete (don't set) on writes, and be careful caching \"not found\": it can flood the cache.",
+    "deeper": "System Design Primer: Cache · DDIA ch 1 · Memcache at Facebook (M11) · your RedisCustom repo",
     "source": {
       "label": "Swiggy Bytes, Segmentation at Swiggy part 3",
       "url": "https://bytes.swiggy.com/segmentation-at-swiggy-part-3-final-part-b740f7a3697d"
-    }
+    },
+    "topic": "topics/m0-cache.html"
   }
 ];

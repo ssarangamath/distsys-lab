@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cache-aside with TTL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, precise; IDEA a station guide from the Concept Atlas metro
+   PICTURE two live simulators: a response-time histogram and a fan-out meter
+   COLOUR transit green band, white page, lime for real-world, coral for watch-out
+   TYPE Inter Tight + Inter; LAYOUT one reading column with full-width simulators, sticky step bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1513);--ink:light-dark(#10201c,#e8f0ed);--soft:light-dark(#53635e,#9db0aa);--line:light-dark(#d7e0dc,#2a3834);--card:light-dark(#ffffff,#15201d);--band:#00463c;--lime:light-dark(#e6f5c8,#22331a);--limeink:light-dark(#2f4a0b,#cfe9a3);--coral:#ff6f59;--coralbg:light-dark(#fff0ec,#3a1f1a);--coralink:light-dark(#9a2c1b,#ffb3a6);--chip:light-dark(#f2f6f4,#1c2925);--bar:light-dark(#7fd1b9,#3f9f86);--barslow:#ff6f59}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.top{background:var(--band);color:#f1f8f4;padding:clamp(24px,4vw,44px) max(5vw,16px)}
+.w{max-width:880px;margin:0 auto}
+.crumb{font-size:14px;color:#cfe3da}
+.crumb a{color:#fff}
+.top h1{font-size:clamp(34px,5vw,48px);margin:10px 0 8px}
+.top p{margin:0;color:#d9ebe3;max-width:62ch}
+.steps{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.steps .w{display:flex;gap:6px;overflow-x:auto;padding:10px 16px}
+.steps a{flex:none;text-decoration:none;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--chip);white-space:nowrap}
+main{padding:0 16px}
+section{padding:36px 0;border-bottom:1px solid var(--line)}
+section>h2{font-size:clamp(24px,3vw,30px);margin-bottom:6px}
+.sub{color:var(--soft);margin:0 0 18px;font-size:15px}
+.seen{background:var(--lime);border-radius:10px;padding:14px 16px;margin:16px 0}
+.seen b{color:var(--limeink);font-size:13px;display:block}
+.big{font-size:18px}
+.sim{border:1px solid var(--line);border-radius:14px;padding:18px;margin:20px 0;background:var(--card)}
+.sim h3{font-size:18px;margin-bottom:4px}
+.ctl{display:flex;align-items:center;gap:12px;margin:14px 0}
+.ctl label{font-size:14px;color:var(--soft);min-width:150px}
+.ctl output{font-weight:600;min-width:64px;text-align:right;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--band);height:44px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:8px 0 14px}
+.stat{background:var(--chip);border-radius:10px;padding:10px 12px}
+.stat span{display:block;font-size:12px;color:var(--soft)}
+.stat b{font-family:"Inter Tight",Inter,sans-serif;font-size:24px;white-space:nowrap}
+.stat.hot b{color:var(--coralink)}
+.hist{display:flex;align-items:flex-end;gap:3px;height:140px;border-bottom:1px solid var(--line)}
+.hist div{flex:1;background:var(--bar);border-radius:3px 3px 0 0;min-height:1px}
+.hist div.s{background:var(--barslow)}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin-top:4px}
+.flowd{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.lane{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.lane h4{margin:0 0 8px;font-size:15px}
+.lane ol{margin:0;padding-left:20px;font-size:14px}
+.lane li{margin:4px 0}
+.meter{font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(40px,8vw,64px);line-height:1;color:var(--coralink)}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+.src{border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0;background:var(--card)}
+.src .hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin-bottom:8px}
+.src h3{font-size:19px}
+.pill{font-size:12px;padding:2px 9px;border-radius:999px;background:var(--chip);color:var(--soft);white-space:nowrap}
+.pill.first{background:var(--band);color:#fff}
+.src ul{margin:6px 0 10px;padding-left:20px}
+.src li{margin:4px 0}
+.why{font-size:15px;border-top:1px dashed var(--line);padding-top:8px;margin:0}
+.where{font-size:13px;color:var(--soft);margin:6px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+pre{background:var(--chip);border-radius:10px;padding:12px 14px;overflow-x:auto;font-size:14px;margin:8px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;overflow-wrap:anywhere}
+ol.build{padding-left:22px}
+ol.build li{margin:10px 0}
+.warn{background:var(--coralbg);border-left:4px solid var(--coral);padding:10px 14px;margin:16px 0}
+.warn b{color:var(--coralink);font-size:13px;display:block}
+details{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:500;min-height:28px}
+details p{margin:10px 0 0}
+.done{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:28px 0 48px}
+button.b,a.b{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.b.p{background:var(--band);color:#fff;border-color:var(--band)}
+button.b:focus-visible,a.b:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media(max-width:600px){.ctl{flex-wrap:wrap}.ctl label{min-width:100%}.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--soft)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="w">
+    <div class="crumb"><a href="../#m0-cache">Concept Atlas</a> · M0 Scale basics · Topic 2</div>
+    <h1>Cache-aside with TTL</h1>
+    <p>Keep hot data in memory, load it on demand, and let it expire. It's the most common cache in the world, and its failure modes are stale data, cold starts, and caching the wrong things.</p>
+  </div>
+</header>
+<nav class="steps" aria-label="Steps">
+  <div class="w"><a href="#hook">1 Hook</a><a href="#understand">2 Understand</a><a href="#build">3 Build</a><a href="#break">4 Break</a><a href="#check">5 Check</a></div>
+</nav>
+<main class="w">
+
+<section id="hook">
+  <h2>1 · Hook</h2>
+  <p class="sub">2 minutes</p>
+  <div class="seen"><b>You've seen it: Swiggy</b>Swiggy's segmentation service cached DynamoDB reads in DAX. Most customer-plus-restaurant lookups found nothing, and caching all those empty answers filled the cache, pushed DAX CPU to about 80% and caused SLA misses. A cache sized for one access pattern broke on another. <a href="https://bytes.swiggy.com/segmentation-at-swiggy-part-3-final-part-b740f7a3697d">Their write-up</a></div>
+  <p class="big">The application asks the cache first. On a miss it reads the database, stores a copy for a while (the TTL), and returns it. Writes go to the database and remove the cached copy.</p>
+  <div class="flowd">
+    <div class="lane"><h4>Read path</h4><ol><li>Look in cache</li><li>Hit and not expired: return it</li><li>Miss: read the database</li><li>Store the copy with a TTL</li><li>Return</li></ol></div>
+    <div class="lane"><h4>Write path</h4><ol><li>Write the database</li><li>Delete the cached key</li><li>Next read reloads the fresh value</li></ol></div>
+    <div class="lane"><h4>What can go wrong</h4><ol><li>Someone writes without deleting: stale until TTL</li><li>Cache restarts empty: every read hits the DB</li><li>Missing keys flood the DB, or flood the cache if you cache them</li></ol></div>
+  </div>
+</section>
+
+<section id="understand">
+  <h2>2 · Understand</h2>
+  <p class="sub">15 minutes: play with the simulator, then read the source blocks in order</p>
+
+  <div class="sim">
+    <h3>Simulator: what the cache does to your percentiles</h3>
+    <p class="note" style="margin:0">Cache hit costs 1 ms, a database read 20 ms. Connects straight back to topic 1.</p>
+    <div class="ctl"><label for="hr">Cache hit rate</label><input id="hr" type="range" min="0" max="1000" step="1" value="950"><output id="hro">95%</output></div>
+    <div class="stats">
+      <div class="stat"><span>Mean</span><b id="cm">–</b></div>
+      <div class="stat"><span>p50</span><b id="c50">–</b></div>
+      <div class="stat hot"><span>p99</span><b id="c99">–</b></div>
+      <div class="stat"><span>DB reads per 1,000 requests</span><b id="cdb">–</b></div>
+    </div>
+    <p class="note">At 95% the mean and p50 look great, but p99 is still a full database read. The cache only fixes the tail above 99% hit rate. Until then, its big win is the drop in database load.</p>
+  </div>
+
+  <h3 style="margin:28px 0 4px;font-size:21px">Curated from the sources, in reading order</h3>
+  <p class="sub">Key ideas in my words; open the original for depth.</p>
+
+  <article class="src">
+    <div class="hd"><span class="pill first">Read first</span><h3>System Design Primer · Cache</h3><span class="pill">15 min</span></div>
+    <ul>
+      <li><b>Cache-aside (lazy loading):</b> the application checks the cache, loads from the database on a miss, stores the copy, and returns it.</li>
+      <li><b>Its costs:</b> a miss takes three trips; data goes stale when the database changes underneath (a TTL limits how long); a replaced cache node starts empty, so latency rises.</li>
+      <li><b>Write-through:</b> every write goes through the cache to the database, so reads are fresh, but writes are slower and much written data is never read.</li>
+      <li><b>Write-behind:</b> the cache writes to the database later. Fast writes, but data is lost if the cache dies first.</li>
+      <li><b>Refresh-ahead:</b> refresh hot entries before they expire. It helps only if you predict well.</li>
+      <li><b>The hard part is invalidation:</b> keeping the cache consistent with the source of truth.</li>
+    </ul>
+    <p class="why"><b>For your POC:</b> you implement exactly the cache-aside read path and delete-on-write.</p>
+    <p class="where"><a href="https://github.com/donnemartin/system-design-primer#cache">Open the section</a></p>
+  </article>
+
+  <article class="src">
+    <div class="hd"><span class="pill">Real case</span><h3>Swiggy Bytes · Segmentation at Swiggy, part 3</h3><span class="pill">10 min</span></div>
+    <ul>
+      <li><b>Setup:</b> segment data for customers and for customer-restaurant pairs in DynamoDB, with one shared DAX cache in front.</li>
+      <li><b>What broke:</b> customers touch few restaurants, so most pair lookups were empty. Those empty results were cached too and crowded the cache, causing heavy evictions and about 80% CPU. The long TTL that suited the customer table (about 99% hit rate) didn't suit the pair table.</li>
+      <li><b>Short-term fix:</b> separate caches per entity type, isolating the noisy workload.</li>
+      <li><b>Real fix:</b> a small lookup table of each customer's restaurant IDs, so the service only asks for pairs that exist. Nearly 100% hit rate.</li>
+      <li><b>Result:</b> p99 from about 50 ms to under 25 ms, cache cost down about 4–5×, 2.5 million requests a minute on six nodes.</li>
+    </ul>
+    <p class="why"><b>For your POC:</b> the <code>-missing</code>, <code>-ghosts</code> and <code>-neg</code> flags recreate this exact trade-off.</p>
+    <p class="where"><a href="https://bytes.swiggy.com/segmentation-at-swiggy-part-3-final-part-b740f7a3697d">Read the post</a></p>
+  </article>
+
+  <article class="src">
+    <div class="hd"><span class="pill">Then</span><h3>DDIA, ch 1 · data systems and Twitter's timeline</h3><span class="pill">pp. 4, 11–13 · 15 min</span></div>
+    <ul>
+      <li><b>An application-managed cache is your job to keep in sync.</b> Put Memcached next to a database and the application now owns correctness: you've become a data-system designer.</li>
+      <li><b>Hit rate is a load parameter,</b> just like requests per second, and the right one depends on your architecture.</li>
+      <li><b>A cache can be precomputed.</b> Twitter keeps a home-timeline cache per user and pushes each new tweet into followers' caches at write time, because timeline reads outnumber tweet writes by about two orders of magnitude.</li>
+    </ul>
+    <p class="why"><b>Why it matters:</b> the same idea, more work on write to make reads cheap, comes back in M9 (events) and M11 (caches at scale).</p>
+    <p class="where">In your library: <i>Designing Data-Intensive Applications.pdf</i> (Drive), chapter 1.</p>
+  </article>
+
+  <article class="src">
+    <div class="hd"><span class="pill">Preview · deep dive in M11</span><h3>Nishtala et al. · Scaling Memcache at Facebook</h3><span class="pill">NSDI 2013</span></div>
+    <ul>
+      <li>Facebook runs memcache as a look-aside cache, the same pattern you're building.</li>
+      <li>On a write, the web server updates the database and then deletes the cache key rather than setting the new value.</li>
+      <li>Leases solve two problems you'll create on Sunday: stale values written back by racing readers, and thundering herds when a hot key expires.</li>
+    </ul>
+    <p class="where"><a href="https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala">Paper page</a></p>
+  </article>
+
+  <div class="warn"><b>Database Internals</b>Not about application caches, but chapter 5's buffer pool is the database's own cache. You'll build one in M1, and the eviction ideas carry over.</div>
+</section>
+
+<section id="build">
+  <h2>3 · Build the POC</h2>
+  <p class="sub">Saturday, 2–3 hours · code: <a href="https://github.com/ssarangamath/distsys-lab/tree/main/m0-building-blocks/cache">m0-building-blocks/cache</a></p>
+  <ol class="build">
+    <li><b>Make the tests pass.</b> Implement <code>Get</code> (the read path, TTL, optional negative caching) and <code>Update</code> (write, then delete) in <code>cacheaside/cacheaside.go</code>.
+<pre>go test ./m0-building-blocks/cache/...</pre></li>
+    <li><b>Baseline without a cache</b>, then with one:
+<pre>go run ./m0-building-blocks/cache/demo -ttl 0
+go run ./m0-building-blocks/cache/demo -ttl 30s</pre></li>
+    <li><b>Record</b> database reads, hit rate, p50 and p99 for each run in <code>notes/m0-cache.md</code>. Your topic-1 <code>Percentile()</code> computes the percentiles.</li>
+  </ol>
+</section>
+
+<section id="break">
+  <h2>4 · Break it</h2>
+  <p class="sub">Sunday, about 2 hours. Write down what surprised you.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Experiment</th><th>Change</th><th>What to look for</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Experiment">TTL sweep</td><td data-l="Change"><code>-ttl 50ms</code>, <code>1s</code>, <code>30s</code></td><td data-l="What to look for">Short TTLs throw away most of the benefit; the hit rate tracks how often hot keys expire</td></tr>
+      <tr><td data-l="Experiment">Writes behind the cache's back</td><td data-l="Change"><code>-write-every 20</code></td><td data-l="What to look for">Hundreds of stale reads: the DB changed, the cache didn't. Then route writes through <code>Update</code></td></tr>
+      <tr><td data-l="Experiment">Missing keys, all different</td><td data-l="Change"><code>-missing 0.3</code>, then add <code>-neg 10s</code></td><td data-l="What to look for">Negative caching doesn't help, and the cache fills with junk entries (Swiggy's problem)</td></tr>
+      <tr><td data-l="Experiment">Missing keys that repeat</td><td data-l="Change"><code>-missing 0.3 -ghosts 50</code>, with and without <code>-neg 10s</code></td><td data-l="What to look for">Now negative caching cuts DB reads sharply</td></tr>
+      <tr><td data-l="Experiment">p99 vs hit rate</td><td data-l="Change">Compare p50 and p99 across runs</td><td data-l="What to look for">p50 drops to microseconds; p99 stays at a DB read until misses fall under 1%</td></tr>
+      <tr><td data-l="Experiment">Stretch: stampede</td><td data-l="Change">500 goroutines read one hot key right after it expires</td><td data-l="What to look for">Count the DB reads, then fix with <code>golang.org/x/sync/singleflight</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="check">
+  <h2>5 · Check yourself</h2>
+  <p class="sub">Answer out loud first, then open.</p>
+  <details><summary>Hit rate 95%, cache 1 ms, database 20 ms. What are the mean and the p99?</summary><p>Mean ≈ 0.95 × 1 + 0.05 × 20 = 1.95 ms. But 5% of requests are misses, so p99 is about 20 ms. The cache fixed the average, not the tail.</p></details>
+  <details><summary>On a write, why delete the cached key instead of setting the new value?</summary><p>Two writers racing to set the cache can leave the older value there for the full TTL. Deleting is safe in any order: the next reader loads whatever the database holds. Facebook's memcache does the same.</p></details>
+  <details><summary>In Swiggy's case, why did a long TTL that worked for one table hurt the other?</summary><p>The pair table was mostly misses. With a long TTL, all those cached "not found" answers piled up, crowded out useful entries and drove evictions and CPU. One TTL can't suit two very different access patterns.</p></details>
+  <details><summary>Your cache cluster restarts at peak traffic. What happens, and what softens it?</summary><p>It comes back empty, so every read misses and hits the database at once (a cold start). Soften it with gradual traffic ramp-up, pre-warming hot keys, request coalescing (singleflight), and enough database headroom.</p></details>
+</section>
+
+<div class="done">
+  <button class="b p" id="learn">Mark learned</button>
+  <a class="b" href="../#m0-cache">Back to the Atlas</a>
+</div>
+</main>
+
+<script>
+{
+const ID = "m0-cache";
+let learned = new Set();
+try { learned = new Set(JSON.parse(localStorage.getItem("atlas-learned") || "[]")); } catch (e) {}
+const btn = document.getElementById("learn");
+const paint = () => { btn.textContent = learned.has(ID) ? "Learned ✓ (undo)" : "Mark learned"; };
+btn.onclick = () => { if (learned.has(ID)) learned.delete(ID); else learned.add(ID); try { localStorage.setItem("atlas-learned", JSON.stringify([...learned])); } catch (e) {} paint(); };
+paint();
+const fmt = v => v < 10 ? v.toFixed(2) + " ms" : Math.round(v) + " ms";
+function sim() {
+  const h = +document.getElementById("hr").value / 1000, miss = 1 - h;
+  document.getElementById("hro").textContent = (h * 100).toFixed(h >= 0.99 ? 1 : 0) + "%";
+  document.getElementById("cm").textContent = fmt(h * 1 + miss * 20);
+  document.getElementById("c50").textContent = miss < 0.5 ? "1 ms" : "20 ms";
+  document.getElementById("c99").textContent = miss < 0.01 ? "1 ms" : "20 ms";
+  document.getElementById("cdb").textContent = Math.round(miss * 1000);
+}
+document.getElementById("hr").addEventListener("input", sim);
+sim();
+}
+</script>
+</body>
+</html>
