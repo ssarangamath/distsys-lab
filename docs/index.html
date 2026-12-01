@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concept Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool: calm, specific, a little playful
+   IDEA a city metro map: modules are stations, concepts are stops you visit one a day
+   PICTURE the metro line across the top, then today's concept card large below it
+   COLOUR transit green ground up top, white below; lime for "you've seen it"; coral for "watch out"
+   TYPE Inter Tight 700 for titles, Inter for text
+   LAYOUT laptop: map band, then today's card left + upcoming list right; phone: map scrolls sideways, card, list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1513);--ink:light-dark(#10201c,#e8f0ed);--soft:light-dark(#53635e,#9db0aa);--line:light-dark(#d7e0dc,#2a3834);--card:light-dark(#ffffff,#15201d);--band:#00463c;--bandink:#f1f8f4;--lime:light-dark(#e6f5c8,#22331a);--limeink:light-dark(#2f4a0b,#cfe9a3);--coral:#ff6f59;--coralbg:light-dark(#fff0ec,#3a1f1a);--coralink:light-dark(#9a2c1b,#ffb3a6);--chip:light-dark(#f2f6f4,#1c2925)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.top{background:var(--band);color:var(--bandink)}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.head h1{font-size:clamp(32px,5vw,48px)}
+.head p{margin:8px 0 0;max-width:60ch;color:#cfe3da}
+.prog{font-size:14px;color:#cfe3da;white-space:nowrap}
+.prog b{font-size:28px;color:#fff;font-family:"Inter Tight",Inter,system-ui,sans-serif;display:block}
+.map{margin-top:28px;overflow-x:auto;padding-bottom:6px}
+.line{display:flex;align-items:flex-start;min-width:1040px;position:relative}
+.stn{flex:1;display:flex;flex-direction:column;align-items:center;position:relative;cursor:pointer;background:none;border:0;color:inherit;font:inherit;padding:0 2px 4px;min-height:44px}
+.stn::before{content:"";position:absolute;top:13px;left:-50%;width:100%;height:4px;background:var(--ph);z-index:0}
+.stn:first-child::before{display:none}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--band);border:4px solid var(--ph);z-index:1;display:grid;place-items:center;font-size:11px;font-weight:600}
+.stn.has .dot{background:#fff;color:var(--band)}
+.stn.done .dot{background:var(--ph);color:#fff}
+.stn.sel .dot{outline:3px solid #fff;outline-offset:3px}
+.stn .nm{font-size:11px;max-width:74px;overflow-wrap:anywhere;margin-top:8px;text-align:center;line-height:1.2;color:#e3efe9}
+.stn .ct{font-size:11px;color:#9fc2b5}
+.stn:focus-visible{outline:2px solid #fff;border-radius:8px}
+.phases{display:flex;min-width:1040px;margin-top:10px;gap:6px}
+.phases span{font-size:12px;color:#9fc2b5;border-top:1px solid #2f6b5f;padding-top:4px}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;max-width:1240px;margin:0 auto}
+.big{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,28px)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--soft)}
+.tag{background:var(--chip);border-radius:999px;padding:3px 10px;font-weight:500;color:var(--ink)}
+.today{background:var(--band);color:#fff}
+.big h2{font-size:clamp(28px,4vw,40px);margin:12px 0 8px}
+.what{font-size:17px;margin:0 0 18px;max-width:62ch}
+.seen{background:var(--lime);color:var(--limeink);border-radius:10px;padding:14px 16px;margin-bottom:18px}
+.seen .k{font-size:13px;font-weight:600;margin-bottom:4px}
+.seen p{margin:0;color:var(--ink)}
+.seen a{font-size:13px;color:var(--limeink)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:20px;font-size:14px}
+.flow span{border:1.5px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--card)}
+.flow span:last-child{border-color:var(--band);font-weight:600}
+.flow i{font-style:normal;color:var(--soft)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin-bottom:16px}
+.facts h3{font-size:13px;font-family:Inter;font-weight:600;color:var(--soft);letter-spacing:0;margin-bottom:3px}
+.facts p{margin:0;font-size:15px}
+.warn{background:var(--coralbg);border-left:4px solid var(--coral);padding:10px 14px;margin-bottom:16px}
+.warn h3{color:var(--coralink);font-family:Inter;font-size:13px;letter-spacing:0;margin-bottom:2px}
+.warn p{margin:0;font-size:15px}
+.src{font-size:13px;color:var(--soft);border-top:1px solid var(--line);padding-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btns{margin-left:auto;display:flex;gap:8px}
+button.b{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.b.p{background:var(--band);color:#fff;border-color:var(--band)}
+button.b:hover{border-color:var(--band)}
+button.b:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.side h3{font-size:20px;margin-bottom:10px}
+.search{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:12px;min-height:44px}
+.search:focus-visible{outline:3px solid var(--coral);outline-offset:1px}
+.list{display:flex;flex-direction:column;gap:6px;list-style:none;margin:0;padding:0}
+.list button{width:100%;text-align:left;font:inherit;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.list button.cur{border-color:var(--band);box-shadow:inset 3px 0 0 var(--band)}
+.list .m{font-size:12px;color:var(--soft);white-space:nowrap}
+.list .t{font-weight:500}
+.list .s{font-size:12px;color:var(--soft)}
+.list .ok{color:#1d9e75;font-weight:600}
+.empty{color:var(--soft);font-size:14px;padding:8px 0}
+.foot{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+.foot p{max-width:80ch;margin:0 0 8px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.facts{grid-template-columns:minmax(0,1fr)}.btns{margin-left:0;width:100%}.btns .b{flex:1}}
+@media(prefers-reduced-motion:no-preference){.big{animation:in .25s ease-out}@keyframes in{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>Concept Atlas</h1>
+        <p>One idea a day, shown where it already runs in apps you use. Tap a station to see its concepts.</p>
+      </div>
+      <div class="prog" aria-live="polite"><b id="pn">0</b><span id="pt">concepts learned</span></div>
+    </div>
+    <nav class="map" aria-label="Modules">
+      <div class="line" id="line"></div>
+      <div class="phases" id="phases"></div>
+    </nav>
+  </div>
+</header>
+
+<main class="band">
+  <div class="main">
+    <article class="big" id="big" aria-live="polite"></article>
+    <aside class="side">
+      <h3 id="lt">All concepts</h3>
+      <input class="search" id="q" type="search" placeholder="Search: cache, Raft, Swiggy…" aria-label="Search concepts">
+      <ul class="list" id="list"></ul>
+    </aside>
+  </div>
+</main>
+
+<footer class="band foot">
+  <div class="wrap">
+    <p>Each "You've seen it when" is either an everyday pattern (no company claim) or a documented example linked to the company's own engineering post or paper. Definitions follow DDIA, Database Internals and each module's paper.</p>
+    <p>Part of <a href="https://github.com/ssarangamath/distsys-lab">distsys-lab</a> · <a href="plan.md">The plan</a> · Cards for later modules are added as each module starts. Progress is saved in this browser only.</p>
+  </div>
+</footer>
+
+<script src="cards.js"></script>
+<script>
+{
+const MODS = window.MODULES || [], CARDS = window.CARDS || [];
+const PH = {"0 · Scale basics":"#e6f5c8","1 · One machine":"#7fd1b9","2 · Many copies":"#5fb2ff","3 · When things fail":"#ffb454","4 · Data in motion":"#c9a7ff","5 · Production":"#ff8f7d"};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let learned = new Set();
+try { learned = new Set(JSON.parse(localStorage.getItem("atlas-learned") || "[]")); } catch (e) {}
+const save = () => { try { localStorage.setItem("atlas-learned", JSON.stringify([...learned])); } catch (e) {} };
+let filter = null, query = "", cur = null;
+
+const firstOpen = () => (CARDS.find(c => !learned.has(c.id)) || CARDS[0]);
+
+function drawMap() {
+  document.getElementById("line").innerHTML = MODS.map(m => {
+    const cs = CARDS.filter(c => c.mod === m.id), n = cs.length, d = cs.filter(c => learned.has(c.id)).length;
+    const cls = ["stn", n ? "has" : "", n && d === n ? "done" : "", filter === m.id ? "sel" : ""].join(" ");
+    return `<button class="${cls}" style="--ph:${PH[m.phase]}" data-m="${m.id}" aria-pressed="${filter === m.id}" aria-label="${esc(m.id + " " + m.name + (n ? ", " + d + " of " + n + " learned" : ", coming later"))}"><span class="dot">${esc(m.id.slice(1))}</span><span class="nm">${esc(m.name)}</span><span class="ct">${n ? d + "/" + n : "soon"}</span></button>`;
+  }).join("");
+  const groups = []; MODS.forEach(m => { const g = groups.at(-1); if (g && g.p === m.phase) g.n++; else groups.push({p: m.phase, n: 1}); });
+  document.getElementById("phases").innerHTML = groups.map(g => `<span style="flex:${g.n}">${esc(g.p)}</span>`).join("");
+  document.getElementById("pn").textContent = learned.size + " / " + CARDS.length;
+}
+
+function drawBig() {
+  const c = cur, el = document.getElementById("big");
+  if (!c) { el.innerHTML = "<p>No cards yet.</p>"; return; }
+  const m = MODS.find(x => x.id === c.mod) || {name: ""};
+  const isToday = c.id === firstOpen().id && !learned.has(c.id);
+  const idx = CARDS.filter(x => x.mod === c.mod).indexOf(c) + 1, tot = CARDS.filter(x => x.mod === c.mod).length;
+  const seen = c.seen.kind === "documented"
+    ? `<div class="k">You've seen it: ${esc(c.seen.who)}</div><p>${esc(c.seen.text)}</p><a href="${esc(c.seen.url)}" target="_blank" rel="noopener">Read their engineering post</a>`
+    : `<div class="k">You've seen it when</div><p>${esc(c.seen.text)}</p>`;
+  const src = c.source.url ? `<a href="${esc(c.source.url)}" target="_blank" rel="noopener">${esc(c.source.label)}</a>` : esc(c.source.label);
+  el.innerHTML = `
+    <div class="meta">${isToday ? '<span class="tag today">Today\'s bite</span>' : ""}<span class="tag">${esc(c.mod)} · ${esc(m.name)}</span><span>Card ${idx} of ${tot}</span>${learned.has(c.id) ? '<span class="ok" style="color:#1d9e75;font-weight:600">Learned</span>' : ""}</div>
+    <h2>${esc(c.title)}</h2>
+    <p class="what">${esc(c.what)}</p>
+    <div class="seen">${seen}</div>
+    <div class="flow" aria-label="How it plays out">${c.flow.map(esc).map(s => `<span>${s}</span>`).join("<i>→</i>")}</div>
+    <div class="facts">
+      <div><h3>Runs in</h3><p>${esc(c.runs)}</p></div>
+      <div><h3>Build it this weekend</h3><p>${esc(c.build)}</p></div>
+    </div>
+    <div class="warn"><h3>Watch out</h3><p>${esc(c.watch)}</p></div>
+    <div class="facts"><div style="grid-column:1/-1"><h3>Go deeper</h3><p>${esc(c.deeper)}</p></div></div>
+    <div class="src"><span>Source: ${src}</span>
+      <div class="btns"><button class="b" id="prev">Previous</button><button class="b" id="tog">${learned.has(c.id) ? "Mark not learned" : "Mark learned"}</button><button class="b p" id="next">Next</button></div>
+    </div>`;
+  document.getElementById("prev").onclick = () => step(-1);
+  document.getElementById("next").onclick = () => step(1);
+  document.getElementById("tog").onclick = () => {
+    if (learned.has(c.id)) learned.delete(c.id); else learned.add(c.id);
+    save(); const wasNew = learned.has(c.id); drawMap(); drawList();
+    if (wasNew) step(1); else drawBig();
+  };
+}
+
+function visible() {
+  const q = query.toLowerCase();
+  return CARDS.filter(c => (!filter || c.mod === filter) && (!q || [c.title, c.what, c.runs, c.seen.text, c.seen.who || "", c.mod].join(" ").toLowerCase().includes(q)));
+}
+
+function drawList() {
+  const v = visible(), m = MODS.find(x => x.id === filter);
+  document.getElementById("lt").textContent = m ? m.id + " · " + m.name : "All concepts";
+  const ul = document.getElementById("list");
+  if (!v.length) { ul.innerHTML = `<li class="empty">${filter && !CARDS.some(c => c.mod === filter) ? "Cards for this module are added when you start it." : "No concepts match. Try another word."}</li>`; return; }
+  ul.innerHTML = v.map(c => `<li><button data-id="${esc(c.id)}" class="${cur && cur.id === c.id ? "cur" : ""}"><span class="m">${esc(c.mod)}</span><span><span class="t">${esc(c.title)}</span><br><span class="s">${esc(c.seen.kind === "documented" ? c.seen.who : "Everyday example")}</span></span>${learned.has(c.id) ? '<span class="ok" aria-label="learned">✓</span>' : "<span></span>"}</button></li>`).join("");
+}
+
+function show(c) { cur = c; drawBig(); drawList(); try { history.replaceState(null, "", "#" + c.id); } catch (e) {} }
+function step(d) { const v = visible().length ? visible() : CARDS; const i = v.indexOf(cur); show(v[(i + d + v.length) % v.length]); }
+
+document.getElementById("line").addEventListener("click", e => {
+  const b = e.target.closest(".stn"); if (!b) return;
+  filter = filter === b.dataset.m ? null : b.dataset.m; drawMap();
+  const v = visible(); if (v.length) show(v.find(c => !learned.has(c.id)) || v[0]); else drawList();
+});
+document.getElementById("list").addEventListener("click", e => {
+  const b = e.target.closest("button[data-id]"); if (!b) return;
+  show(CARDS.find(c => c.id === b.dataset.id));
+  if (innerWidth < 860) document.getElementById("big").scrollIntoView({behavior: "smooth", block: "start"});
+});
+document.getElementById("q").addEventListener("input", e => { query = e.target.value; drawList(); });
+document.addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+
+const fromHash = CARDS.find(c => "#" + c.id === location.hash);
+drawMap(); show(fromHash || firstOpen());
+}
+</script>
+</body>
+</html>
