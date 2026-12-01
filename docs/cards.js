@@ -24,7 +24,8 @@ window.CARDS = [
     "id": "m0-latency",
     "mod": "M0",
     "title": "Latency vs throughput",
-    "what": "Latency is how long one request takes. Throughput is how many requests you finish per second. Improving one can hurt the other.",
+    "what": "Throughput is how many requests you finish per second. Response time is how long one request takes, as the client sees it. Push throughput near a server's limit and the slowest responses shoot up.",
+    "topic": "topics/m0-latency.html",
     "seen": {
       "kind": "everyday",
       "text": "An app feels fast for you, yet support hears it is \"slow for some users\". The average is fine; the slowest 1% (p99) is not."
@@ -37,11 +38,11 @@ window.CARDS = [
       "p99 shows the pain"
     ],
     "runs": "Every API's SLO: p50, p95, p99 latency plus requests per second",
-    "build": "Load-test a tiny Go server with k6 or hey; plot p50 vs p99 as you raise concurrency",
+    "build": "Write Percentile() in Go, load-test a 50 ms server with your open-loop generator, and find its knee",
     "watch": "Averages hide the tail. Always ask for percentiles, and measure under realistic load.",
     "deeper": "System Design Primer: Latency vs throughput · DDIA ch 1 (percentiles)",
     "source": {
-      "label": "DDIA ch 1, \"Describing performance\""
+      "label": "DDIA ch 1, \"Describing Performance\" (pp. 13–16)"
     }
   },
   {

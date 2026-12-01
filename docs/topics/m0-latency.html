@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Latency vs throughput</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, precise; IDEA a station guide from the Concept Atlas metro
+   PICTURE two live simulators: a response-time histogram and a fan-out meter
+   COLOUR transit green band, white page, lime for real-world, coral for watch-out
+   TYPE Inter Tight + Inter; LAYOUT one reading column with full-width simulators, sticky step bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1513);--ink:light-dark(#10201c,#e8f0ed);--soft:light-dark(#53635e,#9db0aa);--line:light-dark(#d7e0dc,#2a3834);--card:light-dark(#ffffff,#15201d);--band:#00463c;--lime:light-dark(#e6f5c8,#22331a);--limeink:light-dark(#2f4a0b,#cfe9a3);--coral:#ff6f59;--coralbg:light-dark(#fff0ec,#3a1f1a);--coralink:light-dark(#9a2c1b,#ffb3a6);--chip:light-dark(#f2f6f4,#1c2925);--bar:light-dark(#7fd1b9,#3f9f86);--barslow:#ff6f59}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+.top{background:var(--band);color:#f1f8f4;padding:clamp(24px,4vw,44px) max(5vw,16px)}
+.w{max-width:880px;margin:0 auto}
+.crumb{font-size:14px;color:#cfe3da}
+.crumb a{color:#fff}
+.top h1{font-size:clamp(34px,5vw,48px);margin:10px 0 8px}
+.top p{margin:0;color:#d9ebe3;max-width:62ch}
+.steps{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.steps .w{display:flex;gap:6px;overflow-x:auto;padding:10px 16px}
+.steps a{flex:none;text-decoration:none;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--chip);white-space:nowrap}
+main{padding:0 16px}
+section{padding:36px 0;border-bottom:1px solid var(--line)}
+section>h2{font-size:clamp(24px,3vw,30px);margin-bottom:6px}
+.sub{color:var(--soft);margin:0 0 18px;font-size:15px}
+.seen{background:var(--lime);border-radius:10px;padding:14px 16px;margin:16px 0}
+.seen b{color:var(--limeink);font-size:13px;display:block}
+.big{font-size:18px}
+.sim{border:1px solid var(--line);border-radius:14px;padding:18px;margin:20px 0;background:var(--card)}
+.sim h3{font-size:18px;margin-bottom:4px}
+.ctl{display:flex;align-items:center;gap:12px;margin:14px 0}
+.ctl label{font-size:14px;color:var(--soft);min-width:150px}
+.ctl output{font-weight:600;min-width:64px;text-align:right;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--band);height:44px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:8px 0 14px}
+.stat{background:var(--chip);border-radius:10px;padding:10px 12px}
+.stat span{display:block;font-size:12px;color:var(--soft)}
+.stat b{font-family:"Inter Tight",Inter,sans-serif;font-size:24px;white-space:nowrap}
+.stat.hot b{color:var(--coralink)}
+.hist{display:flex;align-items:flex-end;gap:3px;height:140px;border-bottom:1px solid var(--line)}
+.hist div{flex:1;background:var(--bar);border-radius:3px 3px 0 0;min-height:1px}
+.hist div.s{background:var(--barslow)}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin-top:4px}
+.meter{font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(40px,8vw,64px);line-height:1;color:var(--coralink)}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+.src{border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0;background:var(--card)}
+.src .hd{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin-bottom:8px}
+.src h3{font-size:19px}
+.pill{font-size:12px;padding:2px 9px;border-radius:999px;background:var(--chip);color:var(--soft);white-space:nowrap}
+.pill.first{background:var(--band);color:#fff}
+.src ul{margin:6px 0 10px;padding-left:20px}
+.src li{margin:4px 0}
+.why{font-size:15px;border-top:1px dashed var(--line);padding-top:8px;margin:0}
+.where{font-size:13px;color:var(--soft);margin:6px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+pre{background:var(--chip);border-radius:10px;padding:12px 14px;overflow-x:auto;font-size:14px;margin:8px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;overflow-wrap:anywhere}
+ol.build{padding-left:22px}
+ol.build li{margin:10px 0}
+.warn{background:var(--coralbg);border-left:4px solid var(--coral);padding:10px 14px;margin:16px 0}
+.warn b{color:var(--coralink);font-size:13px;display:block}
+details{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0;background:var(--card)}
+summary{cursor:pointer;font-weight:500;min-height:28px}
+details p{margin:10px 0 0}
+.done{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:28px 0 48px}
+button.b,a.b{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.b.p{background:var(--band);color:#fff;border-color:var(--band)}
+button.b:focus-visible,a.b:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+@media(max-width:600px){.ctl{flex-wrap:wrap}.ctl label{min-width:100%}.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--soft)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="w">
+    <div class="crumb"><a href="../#m0-latency">Concept Atlas</a> · M0 Scale basics · Topic 1</div>
+    <h1>Latency vs throughput</h1>
+    <p>Response time is a distribution, not a number. The slow tail, not the average, decides how your users feel, and it gets worse every time one request fans out to many servers.</p>
+  </div>
+</header>
+<nav class="steps" aria-label="Steps">
+  <div class="w"><a href="#hook">1 Hook</a><a href="#understand">2 Understand</a><a href="#build">3 Build</a><a href="#break">4 Break</a><a href="#check">5 Check</a></div>
+</nav>
+
+<main class="w">
+
+<section id="hook">
+  <h2>1 · Hook</h2>
+  <p class="sub">2 minutes</p>
+  <div class="seen"><b>You've seen it when</b>An app feels fast for you, yet support keeps hearing "it's slow for some users". The dashboard average looks healthy. The slowest 1 in 100 requests is where the pain lives.</div>
+  <p class="big">Throughput is how many requests you finish per second. Response time is how long one request takes from the client's side. Push throughput towards a server's limit and response times, especially the slowest ones, shoot up.</p>
+</section>
+
+<section id="understand">
+  <h2>2 · Understand</h2>
+  <p class="sub">15 minutes: play with the two simulators, then read the source blocks in order</p>
+
+  <div class="sim" id="sim1">
+    <h3>Simulator: the tail hides in the average</h3>
+    <p class="note" style="margin:0">1,000 requests. Most take about 50 ms; a few hit a 1-second slow path (a cold cache, a GC pause, a lost packet).</p>
+    <div class="ctl"><label for="slow">Slow requests</label><input id="slow" type="range" min="0" max="5" step="0.5" value="1"><output id="slowo">1%</output></div>
+    <div class="stats">
+      <div class="stat"><span>Mean</span><b id="mean">–</b></div>
+      <div class="stat"><span>p50 (median)</span><b id="p50">–</b></div>
+      <div class="stat hot"><span>p99</span><b id="p99">–</b></div>
+      <div class="stat hot"><span>p99.9</span><b id="p999">–</b></div>
+    </div>
+    <div class="hist" id="hist" aria-label="Histogram of response times"></div>
+    <div class="axis"><span>0 ms</span><span>response time (log-spaced buckets)</span><span>1,000+ ms</span></div>
+    <p class="note">Move it from 0% to 2%: the mean creeps up a little, the p99 jumps from ~60 ms to ~1 s. That jump is what 1 in 100 users feels.</p>
+  </div>
+
+  <div class="sim" id="sim2">
+    <h3>Simulator: fan-out amplifies the tail</h3>
+    <p class="note" style="margin:0">One user request calls N backend servers in parallel and waits for all of them. Each server is slow 1% of the time.</p>
+    <div class="ctl"><label for="fan">Backend calls per request</label><input id="fan" type="range" min="1" max="200" step="1" value="100"><output id="fano">100</output></div>
+    <div class="meter"><span id="fanp">63%</span></div>
+    <p class="note">of user requests are slow. With 100 calls it's about 63%, the exact figure from Google's "The Tail at Scale". The maths: 1 − 0.99<sup>N</sup>.</p>
+  </div>
+
+  <h3 style="margin:28px 0 4px;font-size:21px">Curated from the sources, in reading order</h3>
+  <p class="sub">Key ideas in my words; open the original for depth.</p>
+
+  <article class="src">
+    <div class="hd"><span class="pill first">Read first</span><h3>DDIA, ch 1 · Describing Performance</h3><span class="pill">pp. 13–16 · 20 min</span></div>
+    <ul>
+      <li><b>Response time ≠ latency.</b> Response time is what the client sees: service time plus network and queueing delays. Latency is the time a request sits waiting to be handled.</li>
+      <li><b>Think in distributions.</b> The same request varies every time: context switches, lost packets and TCP retransmits, GC pauses, page faults.</li>
+      <li><b>Use percentiles, not the mean.</b> p50 is the typical user; p95, p99 and p999 show the tail.</li>
+      <li><b>Tail users matter.</b> Amazon sets internal targets at p99.9 because its slowest requests often come from customers with the most data, its most valuable ones. Going to p99.99 was judged not worth the cost.</li>
+      <li><b>Queueing drives the tail.</b> A few slow requests hold up the ones behind them (head-of-line blocking), so measure on the client side.</li>
+      <li><b>Load-test open-loop.</b> If your load generator waits for each response before sending the next, queues stay artificially short and the test lies.</li>
+      <li><b>Never average percentiles</b> across servers or time windows; merge histograms instead (or use t-digest, HdrHistogram).</li>
+    </ul>
+    <p class="why"><b>For your POC:</b> your load generator is open-loop for exactly this reason, and the <code>-closed</code> flag lets you see the lie for yourself.</p>
+    <p class="where">In your library: <i>Designing Data-Intensive Applications.pdf</i> (Drive), chapter 1.</p>
+  </article>
+
+  <article class="src">
+    <div class="hd"><span class="pill">Then</span><h3>Dean &amp; Barroso · The Tail at Scale</h3><span class="pill">CACM 2013 · 25 min</span></div>
+    <ul>
+      <li><b>The fan-out maths.</b> A server that usually answers in 10 ms but has a 1-second p99: alone, 1 in 100 requests is slow. Fan out to 100 such servers and about 63% of user requests take over a second.</li>
+      <li><b>Tail-tolerant, like fault-tolerant.</b> Build a predictable whole out of unpredictable parts instead of trying to make every part perfect.</li>
+      <li><b>Hedged requests.</b> If the first replica hasn't answered by the p95, send a second copy and take whichever returns first. Their benchmark: p99.9 dropped from 1,800 ms to 74 ms for about 2% extra requests.</li>
+      <li><b>Tied requests, micro-partitioning, selective replication</b> of hot items, putting slow machines on probation, returning good-enough partial results, and canary requests before a big fan-out.</li>
+    </ul>
+    <p class="why"><b>For your POC:</b> this is your stretch goal on Sunday: add a hedged request to the load generator and watch p99 fall.</p>
+    <p class="where"><a href="http://cacm.acm.org/magazines/2013/2/160173-the-tail-at-scale/fulltext">Read the paper (free)</a></p>
+  </article>
+
+  <article class="src">
+    <div class="hd"><span class="pill">Quick refresher</span><h3>System Design Primer · Latency vs throughput</h3><span class="pill">5 min</span></div>
+    <ul>
+      <li>Latency is how long one action takes; throughput is how many actions you complete per unit of time.</li>
+      <li>The rule of thumb: aim for maximum throughput with acceptable latency.</li>
+    </ul>
+    <p class="why"><b>Note:</b> the primer uses "latency" loosely for what DDIA calls response time. In interviews, use DDIA's precise terms.</p>
+    <p class="where"><a href="https://github.com/donnemartin/system-design-primer#latency-vs-throughput">Open the section</a></p>
+  </article>
+
+  <article class="src">
+    <div class="hd"><span class="pill">Numbers to know</span><h3>Alex Xu · Back-of-the-envelope Estimation</h3><span class="pill">10 min</span></div>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Operation</th><th>Rough time</th><th>So what</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Operation">Main memory reference</td><td data-l="Rough time">100 ns</td><td data-l="So what">Memory is fast</td></tr>
+        <tr><td data-l="Operation">Random 4 KB SSD read</td><td data-l="Rough time">~150 µs</td><td data-l="So what">1,500× slower than memory</td></tr>
+        <tr><td data-l="Operation">Round trip in one data centre</td><td data-l="Rough time">500 µs</td><td data-l="So what">Every network hop costs real time</td></tr>
+        <tr><td data-l="Operation">Disk seek</td><td data-l="Rough time">10 ms</td><td data-l="So what">Avoid random disk I/O</td></tr>
+        <tr><td data-l="Operation">Packet California → Netherlands → California</td><td data-l="Rough time">150 ms</td><td data-l="So what">Cross-region calls dominate a budget</td></tr>
+      </tbody>
+    </table></div>
+    <p class="why"><b>Also in that chapter:</b> availability "nines". 99.9% allows about 8.8 hours of downtime a year, 99.99% about 53 minutes.</p>
+    <p class="where">Numbers are Jeff Dean's 2010 figures, also in the System Design Primer appendix; hardware is faster now, but the ratios still guide designs. In your library: combined Alex Xu PDF, chapter 03.</p>
+  </article>
+
+  <div class="warn"><b>Database Internals</b>Nothing on latency percentiles; it comes in properly from M1 (storage engines).</div>
+</section>
+
+<section id="build">
+  <h2>3 · Build the POC</h2>
+  <p class="sub">Saturday, 2–3 hours · code: <a href="https://github.com/ssarangamath/distsys-lab/tree/main/m0-building-blocks/latency">m0-building-blocks/latency</a></p>
+  <ol class="build">
+    <li><b>Make the tests pass.</b> Implement <code>Percentile()</code> in <code>stats/stats.go</code> (nearest-rank). The tests include the lesson itself: one slow request in 100 barely moves the mean but owns the tail.
+<pre>go test ./m0-building-blocks/latency/...</pre></li>
+    <li><b>Start the server</b> (terminal 1):
+<pre>go run ./m0-building-blocks/latency/server -work 50ms</pre></li>
+    <li><b>Measure</b> (terminal 2) at 50, 100, 200, 400 and 800 requests per second:
+<pre>go run ./m0-building-blocks/latency/loadgen -rate 100 -duration 10s</pre></li>
+    <li><b>Record</b> offered rate, achieved throughput, mean, p50 and p99 in <code>notes/m0-latency.md</code>.</li>
+  </ol>
+</section>
+
+<section id="break">
+  <h2>4 · Break it</h2>
+  <p class="sub">Sunday, about 2 hours. Write down what surprised you; that's your blog post.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Experiment</th><th>Change</th><th>What to look for</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Experiment">Slow path 1% of the time</td><td data-l="Change">server <code>-slow-pct 1 -slow 1s</code></td><td data-l="What to look for">Mean barely moves; p99 jumps to about 1 s</td></tr>
+      <tr><td data-l="Experiment">Queueing</td><td data-l="Change">server <code>-workers 4</code>, loadgen <code>-rate 100</code></td><td data-l="What to look for">p99 far beyond the 50 ms of real work: head-of-line blocking</td></tr>
+      <tr><td data-l="Experiment">Find the knee</td><td data-l="Change"><code>-workers 4</code>, rates 20 → 120</td><td data-l="What to look for">Throughput flattens near 80 req/s (4 ÷ 50 ms) while p99 climbs</td></tr>
+      <tr><td data-l="Experiment">The wrong load test</td><td data-l="Change">loadgen <code>-closed 4</code> vs <code>-rate 100</code></td><td data-l="What to look for">Closed loop reports a much rosier p99, because queues never build</td></tr>
+      <tr><td data-l="Experiment">Stretch: hedging</td><td data-l="Change">Send a second request if the first passes 100 ms</td><td data-l="What to look for">p99 drops sharply for a few % extra requests</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="check">
+  <h2>5 · Check yourself</h2>
+  <p class="sub">Answer out loud first, then open.</p>
+  <details><summary>Your dashboard shows the average of each server's p99 across 10 servers. What's wrong?</summary><p>Averaging percentiles is mathematically meaningless. Merge the servers' histograms (or use a sketch like t-digest) and compute p99 from the merged data. (DDIA ch 1)</p></details>
+  <details><summary>A page makes 20 parallel backend calls, each slow 1% of the time. Roughly what share of page loads are slow?</summary><p>1 − 0.99²⁰ ≈ 18%. Fan-out multiplies the tail, which is why services behind a fan-out need much tighter p99s.</p></details>
+  <details><summary>A load test with 4 clients reports p99 = 60 ms, but production p99 is 900 ms. Name one likely cause.</summary><p>A closed-loop load test: each client waits for its reply, so queues never build up. Use an open-loop generator that sends at a fixed rate. Also check that the test includes production's slow paths (cold caches, big accounts).</p></details>
+  <details><summary>A server has 4 workers and each request takes 50 ms. What's its maximum throughput, and what happens if you offer 100 req/s?</summary><p>4 ÷ 0.05 s = 80 req/s. At 100 req/s the queue grows without limit, so response times keep rising until requests time out.</p></details>
+</section>
+
+<div class="done">
+  <button class="b p" id="learn">Mark learned</button>
+  <a class="b" href="../#m0-latency">Back to the Atlas</a>
+</div>
+</main>
+
+<script>
+{
+const ID = "m0-latency";
+let learned = new Set();
+try { learned = new Set(JSON.parse(localStorage.getItem("atlas-learned") || "[]")); } catch (e) {}
+const btn = document.getElementById("learn");
+const paint = () => { btn.textContent = learned.has(ID) ? "Learned ✓ (undo)" : "Mark learned"; };
+btn.onclick = () => { if (learned.has(ID)) learned.delete(ID); else learned.add(ID); try { localStorage.setItem("atlas-learned", JSON.stringify([...learned])); } catch (e) {} paint(); };
+paint();
+
+let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const base = Array.from({length: 1000}, () => 40 + rnd() * 15 + (rnd() < 0.05 ? rnd() * 20 : 0));
+const order = Array.from({length: 1000}, () => rnd());
+const pct = (s, p) => s[Math.min(s.length, Math.max(1, Math.ceil(p / 100 * s.length))) - 1];
+const fmt = v => v >= 1000 ? (v / 1000).toFixed(2) + " s" : Math.round(v) + " ms";
+const edges = [0, 45, 50, 55, 60, 70, 80, 100, 150, 250, 400, 600, 800, 950, 1100];
+function sim1() {
+  const s = +document.getElementById("slow").value;
+  document.getElementById("slowo").textContent = s + "%";
+  const vals = base.map((v, i) => order[i] < s / 100 ? 950 + (v - 40) * 6 : v);
+  const sorted = [...vals].sort((a, b) => a - b);
+  const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+  document.getElementById("mean").textContent = fmt(mean);
+  document.getElementById("p50").textContent = fmt(pct(sorted, 50));
+  document.getElementById("p99").textContent = fmt(pct(sorted, 99));
+  document.getElementById("p999").textContent = fmt(pct(sorted, 99.9));
+  const counts = edges.slice(0, -1).map((lo, i) => vals.filter(v => v >= lo && v < edges[i + 1]).length);
+  const mx = Math.max(...counts.map(c => Math.sqrt(c)));
+  document.getElementById("hist").innerHTML = counts.map((c, i) => `<div class="${edges[i] >= 400 ? "s" : ""}" style="height:${c ? Math.max(3, Math.sqrt(c) / mx * 100) : 0}%" title="${edges[i]}–${edges[i + 1]} ms: ${c}"></div>`).join("");
+}
+function sim2() {
+  const n = +document.getElementById("fan").value;
+  document.getElementById("fano").textContent = n;
+  document.getElementById("fanp").textContent = Math.round((1 - Math.pow(0.99, n)) * 100) + "%";
+}
+document.getElementById("slow").addEventListener("input", sim1);
+document.getElementById("fan").addEventListener("input", sim2);
+sim1(); sim2();
+}
+</script>
+</body>
+</html>

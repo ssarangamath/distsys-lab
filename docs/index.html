@@ -67,6 +67,8 @@ h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-h
 .btns{margin-left:auto;display:flex;gap:8px}
 button.b{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.b.p{background:var(--band);color:#fff;border-color:var(--band)}
+a.b.deep{display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;min-height:52px;border-radius:12px;background:var(--band);color:#fff;text-decoration:none;margin:0 0 16px}
+.soon{font-size:14px;color:var(--soft);margin:0 0 16px}
 button.b:hover{border-color:var(--band)}
 button.b:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .side h3{font-size:20px;margin-bottom:10px}
@@ -118,7 +120,7 @@ button.b:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 <footer class="band foot">
   <div class="wrap">
     <p>Each "You've seen it when" is either an everyday pattern (no company claim) or a documented example linked to the company's own engineering post or paper. Definitions follow DDIA, Database Internals and each module's paper.</p>
-    <p>Part of <a href="https://github.com/ssarangamath/distsys-lab">distsys-lab</a> · <a href="plan.md">The plan</a> · Cards for later modules are added as each module starts. Progress is saved in this browser only.</p>
+    <p>Part of <a href="https://github.com/ssarangamath/distsys-lab">distsys-lab</a> · Cards for later modules are added as each module starts. Progress is saved in this browser only.</p>
   </div>
 </footer>
 
@@ -168,6 +170,7 @@ function drawBig() {
     </div>
     <div class="warn"><h3>Watch out</h3><p>${esc(c.watch)}</p></div>
     <div class="facts"><div style="grid-column:1/-1"><h3>Go deeper</h3><p>${esc(c.deeper)}</p></div></div>
+    ${c.topic ? `<a class="b p deep" href="${esc(c.topic)}">Open the full topic: understand, build, break, check</a>` : '<p class="soon">Full topic page (curated reading, POC, experiments) coming for this card.</p>'}
     <div class="src"><span>Source: ${src}</span>
       <div class="btns"><button class="b" id="prev">Previous</button><button class="b" id="tog">${learned.has(c.id) ? "Mark not learned" : "Mark learned"}</button><button class="b p" id="next">Next</button></div>
     </div>`;
