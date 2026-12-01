@@ -84,6 +84,17 @@ button.b,a.b{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-r
 button.b.p{background:var(--band);color:#fff;border-color:var(--band)}
 button.b:focus-visible,a.b:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 @media(max-width:600px){.ctl{flex-wrap:wrap}.ctl label{min-width:100%}.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--soft)}}
+.refs{display:grid;gap:10px;margin:12px 0}
+.ref{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card)}
+.ref .k{font-size:12px;color:var(--soft)}
+.ref .t{font-weight:600}
+.ref .p{font-size:14px;color:var(--soft)}
+.ref a.go{grid-row:1/span 3;grid-column:2;text-decoration:none;font-size:14px;font-weight:600;padding:10px 14px;border-radius:10px;background:var(--band);color:#fff;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+.ref a.go.alt{background:var(--chip);color:var(--ink)}
+.ref .more{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.ref .more a{font-size:13px;padding:6px 10px;border-radius:8px;background:var(--chip);text-decoration:none}
+.rw{border-left:4px solid var(--band)}
+@media(max-width:600px){.ref{grid-template-columns:minmax(0,1fr)}.ref a.go{grid-row:auto;grid-column:auto;justify-content:center}}
 </style>
 </head>
 <body>
@@ -95,7 +106,7 @@ button.b:focus-visible,a.b:focus-visible,input:focus-visible,summary:focus-visib
   </div>
 </header>
 <nav class="steps" aria-label="Steps">
-  <div class="w"><a href="#hook">1 Hook</a><a href="#understand">2 Understand</a><a href="#build">3 Build</a><a href="#break">4 Break</a><a href="#check">5 Check</a></div>
+  <div class="w"><a href="#hook">1 Hook</a><a href="#understand">2 Understand</a><a href="#refs">References</a><a href="#build">3 Build</a><a href="#break">4 Break</a><a href="#check">5 Check</a></div>
 </nav>
 <main class="w">
 
@@ -180,6 +191,16 @@ button.b:focus-visible,a.b:focus-visible,input:focus-visible,summary:focus-visib
   </article>
 
   <div class="warn"><b>Database Internals</b>Not about application caches, but chapter 5's buffer pool is the database's own cache. You'll build one in M1, and the eviction ideas carry over.</div>
+</section>
+
+<section id="refs">
+  <h2>References</h2>
+  <p class="sub">Every link opens the exact place. Drive can't jump to a PDF page from a link, so the page is listed next to it.</p>
+  <h3 style="font-size:19px;margin:16px 0 4px">Books and courses</h3>
+  <div class="refs"><div class="ref"><span class="k">System Design Primer · read first</span><span class="t">Cache</span><span class="p">Cache-aside, write-through, write-behind, refresh-ahead</span><a class="go" href="https://github.com/donnemartin/system-design-primer#cache">Open section</a><div class="more"><a href="https://github.com/donnemartin/system-design-primer#cache-aside">Cache-aside</a><a href="https://github.com/donnemartin/system-design-primer#write-through">Write-through</a></div></div><div class="ref"><span class="k">Alex Xu</span><span class="t">Ch 1, Scale from zero to millions of users</span><span class="p">“Cache tier” section: when to cache, expiry, consistency, failures, eviction</span><a class="go" href="https://drive.google.com/file/d/14AXE1zUa0ArdFHjbfjnwp889mzw46T82/view">Open Vol 1 PDF (Drive)</a></div><div class="ref"><span class="k">DDIA</span><span class="t">Ch 1, data systems and Twitter's home timeline</span><span class="p">Book pages 4 and 11–13 in your PDF</span><a class="go" href="https://drive.google.com/file/d/10tQ3JC_D6sJ-CIJWcYrMyMgiUXBiEYyH/view">Open PDF (Drive)</a><div class="more"><a href="https://www.oreilly.com/library/view/designing-data-intensive-applications/9781491903063/ch01.html">Same chapter on O'Reilly online</a></div></div><div class="ref"><span class="k">Educative · Grokking Modern System Design</span><span class="t">Distributed Cache (6 lessons)</span><span class="p">Start with lesson 1, then 4: detailed design</span><a class="go" href="https://drive.google.com/file/d/1-EpjRBIr3d62BtYfbQ9-5ihgyEAtsR5p/view">Open lesson 1</a><div class="more"><a href="https://drive.google.com/file/d/1yw2cy7SbQr_8nHek3oY9rBHkWVBptj0R/view">2 Background</a><a href="https://drive.google.com/file/d/1aszPkGI3lprOx4VnslfOyuE_Rk_C1Qt6/view">3 High-level design</a><a href="https://drive.google.com/file/d/13JbAedLqWTh2TOZG_aSXzPiyzL53LYW-/view">4 Detailed design</a><a href="https://drive.google.com/file/d/1E59nAp2tLFKt4KISaJ-rUNGum4I3-FNA/view">5 Evaluation</a><a href="https://drive.google.com/file/d/1PPG8ALl-B9qnb2PEoguFD8udeWnLYVy8/view">6 Memcached vs Redis</a></div></div><div class="ref"><span class="k">Paper · deep dive in M11</span><span class="t">Nishtala et al., Scaling Memcache at Facebook (NSDI 2013)</span><span class="p">Look-aside caching, delete-on-write, leases</span><a class="go" href="https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala">Open paper page</a></div></div>
+  <h3 style="font-size:19px;margin:22px 0 4px">Real-world engineering</h3>
+  <p class="sub" style="margin-bottom:6px">Widely cited write-ups from the teams that built these systems.</p>
+  <div class="refs"><div class="ref rw"><span class="k">Amazon Builders' Library</span><span class="t">Caching challenges and strategies</span><span class="p">How Amazon picks local vs external caches, sets TTLs and avoids cache-induced outages</span><a class="go" href="https://aws.amazon.com/builders-library/caching-challenges-and-strategies/">Read</a></div><div class="ref rw"><span class="k">Uber</span><span class="t">How Uber serves 40M+ reads/sec with an integrated cache (CacheFront)</span><span class="p">Cache-aside on Redis in front of Docstore, invalidated via change data capture</span><a class="go" href="https://www.uber.com/us/en/blog/how-uber-serves-over-40-million-reads-per-second-using-an-integrated-cache">Read</a><div class="more"><a href="https://www.uber.com/us/en/blog/how-uber-serves-over-150-million-reads/">Follow-up: 150M reads/sec and stronger consistency</a></div></div><div class="ref rw"><span class="k">Instagram</span><span class="t">Thundering Herds & Promises</span><span class="p">Cold caches on a new cluster: cache a promise, not the value, so one request fetches for everyone</span><a class="go" href="https://instagram-engineering.com/thundering-herds-promises-82191c8af57d">Read</a></div><div class="ref rw"><span class="k">Swiggy</span><span class="t">Segmentation at Swiggy, part 3</span><span class="p">Negative caching filled the cache; the fix changed the access pattern</span><a class="go" href="https://bytes.swiggy.com/segmentation-at-swiggy-part-3-final-part-b740f7a3697d">Read</a></div></div>
 </section>
 
 <section id="build">

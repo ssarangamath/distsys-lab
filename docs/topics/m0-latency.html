@@ -79,6 +79,17 @@ button.b,a.b{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-r
 button.b.p{background:var(--band);color:#fff;border-color:var(--band)}
 button.b:focus-visible,a.b:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 @media(max-width:600px){.ctl{flex-wrap:wrap}.ctl label{min-width:100%}.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--soft)}}
+.refs{display:grid;gap:10px;margin:12px 0}
+.ref{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card)}
+.ref .k{font-size:12px;color:var(--soft)}
+.ref .t{font-weight:600}
+.ref .p{font-size:14px;color:var(--soft)}
+.ref a.go{grid-row:1/span 3;grid-column:2;text-decoration:none;font-size:14px;font-weight:600;padding:10px 14px;border-radius:10px;background:var(--band);color:#fff;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+.ref a.go.alt{background:var(--chip);color:var(--ink)}
+.ref .more{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.ref .more a{font-size:13px;padding:6px 10px;border-radius:8px;background:var(--chip);text-decoration:none}
+.rw{border-left:4px solid var(--band)}
+@media(max-width:600px){.ref{grid-template-columns:minmax(0,1fr)}.ref a.go{grid-row:auto;grid-column:auto;justify-content:center}}
 </style>
 </head>
 <body>
@@ -90,7 +101,7 @@ button.b:focus-visible,a.b:focus-visible,input:focus-visible,summary:focus-visib
   </div>
 </header>
 <nav class="steps" aria-label="Steps">
-  <div class="w"><a href="#hook">1 Hook</a><a href="#understand">2 Understand</a><a href="#build">3 Build</a><a href="#break">4 Break</a><a href="#check">5 Check</a></div>
+  <div class="w"><a href="#hook">1 Hook</a><a href="#understand">2 Understand</a><a href="#refs">References</a><a href="#build">3 Build</a><a href="#break">4 Break</a><a href="#check">5 Check</a></div>
 </nav>
 
 <main class="w">
@@ -186,6 +197,16 @@ button.b:focus-visible,a.b:focus-visible,input:focus-visible,summary:focus-visib
   </article>
 
   <div class="warn"><b>Database Internals</b>Nothing on latency percentiles; it comes in properly from M1 (storage engines).</div>
+</section>
+
+<section id="refs">
+  <h2>References</h2>
+  <p class="sub">Every link opens the exact place. Drive can't jump to a PDF page from a link, so the page is listed next to it.</p>
+  <h3 style="font-size:19px;margin:16px 0 4px">Books and courses</h3>
+  <div class="refs"><div class="ref"><span class="k">DDIA · read first</span><span class="t">Ch 1, “Describing Performance” and “Percentiles in Practice”</span><span class="p">Book pages 13–16 in your PDF</span><a class="go" href="https://drive.google.com/file/d/10tQ3JC_D6sJ-CIJWcYrMyMgiUXBiEYyH/view">Open PDF (Drive)</a><div class="more"><a href="https://www.oreilly.com/library/view/designing-data-intensive-applications/9781491903063/ch01.html">Same chapter on O'Reilly online</a></div></div><div class="ref"><span class="k">Paper</span><span class="t">Dean & Barroso, The Tail at Scale (CACM 2013)</span><span class="p">Full text, free · the fan-out maths and hedged requests</span><a class="go" href="http://cacm.acm.org/magazines/2013/2/160173-the-tail-at-scale/fulltext">Open paper</a></div><div class="ref"><span class="k">System Design Primer</span><span class="t">Latency vs throughput</span><span class="p">Plus the latency-numbers appendix</span><a class="go" href="https://github.com/donnemartin/system-design-primer#latency-vs-throughput">Open section</a><div class="more"><a href="https://github.com/donnemartin/system-design-primer#latency-numbers-every-programmer-should-know">Latency numbers table</a></div></div><div class="ref"><span class="k">Alex Xu</span><span class="t">Ch 03, Back-of-the-envelope Estimation</span><span class="p">Combined Vol 1 + 2 PDF, page 3 (one chapter per page)</span><a class="go" href="https://drive.google.com/file/d/1pDUrTjEBvxFtBPNosE3jSM0Kwe3rAPAR/view">Open PDF (Drive)</a><div class="more"><a href="https://drive.google.com/file/d/14AXE1zUa0ArdFHjbfjnwp889mzw46T82/view">Vol 1 PDF, ch 2 (same chapter)</a></div></div><div class="ref"><span class="k">Educative · Grokking Modern System Design</span><span class="t">Back-of-the-envelope Calculations</span><span class="p">Lesson 1: Put the numbers in perspective</span><a class="go" href="https://drive.google.com/file/d/1A8RvBgiIZh-w_LMXPd_qaBuUrZ3h1JwA/view">Open lesson</a><div class="more"><a href="https://drive.google.com/file/d/1SqWTZ8bzwqX9WIdorfq7rEIVngkyqo2R/view">Lesson 2: Examples of resource estimation</a><a href="https://drive.google.com/file/d/1Gz20GNHQkCk5OGYAtIaJ7qVQwwyWrNy4/view">Non-functional: Scalability</a><a href="https://drive.google.com/file/d/1vM8Q7l_G8L9BHhAuDXZOeRA3IDbACuYY/view">Non-functional: Availability</a></div></div></div>
+  <h3 style="font-size:19px;margin:22px 0 4px">Real-world engineering</h3>
+  <p class="sub" style="margin-bottom:6px">Widely cited write-ups from the teams that built these systems.</p>
+  <div class="refs"><div class="ref rw"><span class="k">Discord</span><span class="t">How Discord Stores Trillions of Messages</span><span class="p">Tail latency in production: p99 reads went from 40–125 ms on Cassandra to 15 ms after moving to ScyllaDB</span><a class="go" href="https://discord.com/blog/how-discord-stores-trillions-of-messages">Read</a></div><div class="ref rw"><span class="k">Amazon Builders' Library</span><span class="t">Using load shedding to avoid overload</span><span class="p">What happens past the knee, and why goodput collapses without load shedding</span><a class="go" href="https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/">Read</a></div><div class="ref rw"><span class="k">Gil Tene (Azul)</span><span class="t">How NOT to Measure Latency</span><span class="p">Coordinated omission: why most load tests under-report the tail</span><a class="go" href="https://highscalability.com/your-load-generator-is-probably-lying-to-you-take-the-red-pi/">Read summary</a><div class="more"><a href="https://videog.infoq.com/downloads/pdfdownloads/presentations/QConSF2015-GilTene-HowNOTtomeasureLatency.pdf">Talk slides (PDF)</a></div></div><div class="ref rw"><span class="k">Hotstar</span><span class="t">Scaling for 10M+ concurrent IPL viewers</span><span class="p">Pre-built capacity ladders because autoscaling reacts too late</span><a class="go" href="https://www.slideshare.net/AWSUsersGroupBengalu/scaling-hotstarcom-for-10-million-concurrent-viewers">View talk slides</a></div></div>
 </section>
 
 <section id="build">
